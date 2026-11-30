@@ -115,11 +115,11 @@ export class ProxyService extends TypertRemoteService {
   }
 
   /**
-   * Remove one proxy.
+   * Delete one proxy.
    * @param {string} id - proxy id.
-   * @returns {Promise<null>} always null; removals are broadcast as `proxy/changed`.
+   * @returns {Promise<null>} always null; deletions are broadcast as `proxy/changed`.
    */
-  async remove(id) {
+  async delete(id) {
     this.registry.remove(id)
     return null
   }

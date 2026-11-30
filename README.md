@@ -9,8 +9,8 @@ rest, checks a proxy with a real tunnel, and exposes a password-free Remote
 namespace for UI consumers.
 
 **Status:** implemented and installed in the `web` profile. The bundle is
-service-only: it contributes no sidebar section, no settings card and no
-Telegram logic.
+dual-face: a Host service plus a Web client module that adds the sidebar
+**Прокси** panel. It contains no Telegram logic.
 
 ## What it owns
 
@@ -18,6 +18,7 @@ Telegram logic.
 |---|---|---|
 | Host service | `ctx.proxies` | Other Host plugins (`inject: ['proxies']`) |
 | Remote namespace | `proxy` | Browser/UI bundles that mount the `proxy` Remote contribution |
+| Web panel | `main[key=proxy]` + `sidebar.panellist id=proxy` | The client module in `src/client/` |
 | Event | `proxy/changed` | Host plugins that cache proxy lists |
 | Storage | `$DSH_HOME/storages/proxy.sqlite` | The service itself |
 | Key | `$DSH_HOME/proxy.key` (or `$DSH_PROXY_KEY`) | The service itself |
@@ -37,6 +38,13 @@ The package is a bundle: `package.json` declares `dsh.bundle.patch` and
 
 ```sh
 cd /root/dsh-proxy && pnpm install
+```
+
+The package ships a prebuilt `client.js`. Rebuild it after changing
+`src/client/`:
+
+```sh
+pnpm run build:client
 ```
 
 On load the plugin logs one line:
@@ -93,7 +101,7 @@ ctx.proxies.list(): Promise<ProxyView[]>
 ctx.proxies.get(id: string): Promise<ProxyView | null>
 ctx.proxies.create(input: ProxyInput): Promise<ProxyView>
 ctx.proxies.update(id: string, patch: Partial<ProxyInput>): Promise<ProxyView>
-ctx.proxies.remove(id: string): Promise<null>
+ctx.proxies.delete(id: string): Promise<null>
 ctx.proxies.test(id: string): Promise<ProxyTestResult>
 ctx.proxies.resolve(id: string): Promise<ProxyConnection>  // host-only, includes password
 ```
@@ -101,13 +109,13 @@ ctx.proxies.resolve(id: string): Promise<ProxyConnection>  // host-only, include
 Rules:
 
 - `list` returns records in creation order.
-- `get` resolves `null` for an unknown id; `update`, `remove`, `resolve` and
+- `get` resolves `null` for an unknown id; `update`, `delete`, `resolve` and
   `test` throw `proxy/not-found`. `null` (not `undefined`) is used because
   `undefined` has no JSON wire representation.
 - `update` changes only the supplied fields. `username: null` and
   `password: null` (or `''`) clear the credential; a supplied password rotates
   it. An update that changes nothing does not write and does not emit.
-- `remove` resolves `null`; the mutation itself is announced by
+- `delete` resolves `null`; the mutation itself is announced by
   `proxy/changed`.
 - `test` never rejects for an unreachable proxy. Only an unknown id (and a
   storage failure) reject.
@@ -146,6 +154,27 @@ export function apply(ctx) {
 
 Never persist or log the object returned by `resolve`.
 
+## Web UI
+
+The client module (`dsh.client` in `package.json`, exported as `./client`)
+mounts the `proxy` Remote contribution and registers one sidebar entry:
+**Прокси** (globe icon, order 21, after Telegram). The panel shows every
+password-free view and supports:
+
+- create and edit with `http`, `https`, `socks5` and `socks5h`;
+- optional login and password; on edit an empty password field keeps the stored
+  one, a filled one rotates it, and the checkbox clears it;
+- delete with confirmation;
+- a real tunnel test per row, showing latency and the exit IP or the failure;
+- tags, auth state and `hasPassword` badges. The password itself never reaches
+  the browser.
+
+The panel is Russian-labelled to match the rest of the Web UI. It is owner-only
+under the default Remote access policy, like the rest of the namespace. The
+client hides the panel body while a dialog is open; this avoids a Chromium
+layer-order artifact in the modal primitive (see
+[`docs/implementation.md`](docs/implementation.md#web-client-module)).
+
 ## Remote namespace: `proxy`
 
 The Host registers six strict Typert endpoints. They are declared once in
@@ -159,7 +188,7 @@ contribution.
 | `proxy/get` | `{ id }` | `ProxyView \| null` |
 | `proxy/create` | `{ input: ProxyInput }` | `ProxyView` |
 | `proxy/update` | `{ id, input: Partial<ProxyInput> }` | `ProxyView` |
-| `proxy/remove` | `{ id }` | `null` |
+| `proxy/delete` | `{ id }` | `null` |
 | `proxy/test` | `{ id }` | `ProxyTestResult` |
 
 There is **no** `proxy/resolve` endpoint. Passwords never cross the Remote
@@ -269,16 +298,19 @@ leg; there is no insecure switch.
 ```sh
 cd /root/dsh-proxy
 pnpm install
-node --check index.js
-node --test
+pnpm run build:client
+pnpm run check
 dsh plugin --profile web add /root/dsh-proxy
-systemctl restart dsh-web        # detached, from the supervisor
 curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3080/
 ```
 
-The test suite is offline: local HTTP targets plus local HTTP CONNECT and
-SOCKS5 proxy servers exercise the probe, and a throwaway `$DSH_HOME` exercises
-storage, encryption and CRUD.
+`pnpm run check` runs `node --check` on the Host and client artifacts and then
+the test suite. The suite is offline: local HTTP targets plus local HTTP CONNECT
+and SOCKS5 proxy servers exercise the probe, a throwaway `$DSH_HOME` exercises
+storage and encryption, and client tests cover the store plus the built bundle's
+slot registrations. The running Web Host was also exercised with a browser:
+the **Прокси** sidebar row opens the panel, and create/edit/test/delete plus
+password clearing were verified against the live Remote endpoints.
 
 ## Limitations and integration
 

@@ -134,12 +134,12 @@ export const remoteSpec = {
       ],
       result: result('update', proxyViewSchema),
     },
-    'proxy/remove': {
+    'proxy/delete': {
       service: SERVICE,
-      description: 'Remove one proxy. Resolves null.',
+      description: 'Delete one proxy. Resolves null.',
       invocation: { kind: 'direct' },
-      parameters: [jsonParameter('id', 'Proxy id to remove.', () => z.string())],
-      result: result('remove', () => z.null()),
+      parameters: [jsonParameter('id', 'Proxy id to delete.', () => z.string())],
+      result: result('delete', () => z.null()),
     },
     'proxy/test': {
       service: SERVICE,

@@ -5,21 +5,33 @@ maintainer-facing companion to `README.md`.
 
 ## Scope
 
-`dsh-proxy` is a **service-only** bundle:
+`dsh-proxy` is a dual-face bundle:
 
 - Host service `ctx.proxies`: CRUD, `resolve`, `test`, change event.
 - Remote namespace `proxy`: six password-free endpoints for UI consumers.
 - Durable SQLite storage and AES-256-GCM password encryption.
-- No UI panel, no settings card, no Telegram code, no client module.
+- Web client module: the sidebar **Прокси** panel with list, create/edit,
+  delete and per-row tunnel test.
+- No Telegram code and no settings card.
 
 The package must load with zero proxies and no network: nothing is contacted at
-startup, and `test` is the only network path.
+startup, and `test` is the only network path. The panel itself only calls the
+local `/api` Remote route.
 
 ## Package shape
 
 ```
 index.js                  Host entry: Typert contribution + ProxyService
+client.js                 built browser bundle (committed artifact)
 cordis.patch.yml          one insert row naming this package
+scripts/build-client.mjs  esbuild wrapper for client.js
+src/client/index.jsx      client entry: mount Remote, register slots
+src/client/ProxyPanel.jsx panel, list rows, dialogs
+src/client/ProxyFormModal.jsx create/edit form
+src/client/store.js       observable list/test/dialog state
+src/client/remote.js      browser-side Remote contribution
+src/client/styles.css     DSH-token panel styles
+src/client/icons.jsx      sidebar glyph
 src/paths.js              $DSH_HOME resolution and file layout
 src/secrets.js            key load/create + AES-256-GCM SecretBox
 src/store.js              node:sqlite schema and row mapping
@@ -28,7 +40,7 @@ src/registry.js           side-effecting CRUD/probe engine (no Cordis)
 src/probe.js              CONNECT/SOCKS5 tunnels + exit IP
 src/service.js            `proxies` Cordis Service, event forwarding
 src/remote-contract.js    shared Typert spec and Zod schemas
-test/                     offline node --test suite
+test/                     offline node --test suite including client tests
 ```
 
 The layering is deliberate: `ProxyRegistry` owns IO and is testable without a
@@ -36,6 +48,54 @@ Cordis context; `ProxyService` only adds the service key, the Typert binding and
 `ctx.emit`. The Host entry constructs the service directly
 (`new ProxyService(ctx)`), the same pattern the shipped API gateway uses for its
 client service.
+
+## Web client module
+
+`package.json` declares `dsh.client` (`platform: 'web'`, injects
+`@deepseek-ai/dsh-client-ui-primitives`) and exports the built bundle as
+`./client`. `client.js` is a classic script wrapped in
+`window.__ModuleLoader__.load({ id: 'dsh-proxy', factory })`; React, Zod,
+Cordis and the UI primitives stay external and come from the Web shell's module
+table. `scripts/build-client.mjs` produces that wrapper with esbuild; the
+artifact is committed so a local `dsh plugin add` serves it without a build step.
+
+The entry mounts the same contribution the Host registers
+(`createTypertRemoteInfo(remoteSpec, z)` from `remote-info`), then registers:
+
+- `sidebar.panellist` id `proxy`, order 21, label `Прокси`, with a globe glyph;
+- `main[key=proxy]`, injecting a `ProxyClientStore` into the panel.
+
+It waits for `ctx.remoteAccess.whenAccess('proxy/list', …)` before registering,
+matching the shipped dual-face pattern. The panel reads every row from
+`proxy/list`; the create/edit form is the only place that sends a password, and
+`proxy/list`/`proxy/get`/`proxy/test` never return one. Edit semantics are the
+protocol's: an omitted `password` keeps the stored secret, a string rotates it,
+and `null` clears it; the form exposes the clear action as a checkbox.
+
+### The `delete` endpoint name
+
+The Remote namespace service reserves `remove` (and other prototype names) for
+uninstalling a mounted method. A client contribution that exposes
+`proxy/remove` therefore fails activation with:
+
+```
+client api: method "proxy/remove" conflicts with its namespace service
+```
+
+The public endpoint is `proxy/delete` and the service method is `delete`.
+`ProxyRegistry.remove` stays internal: the change event still says
+`type: 'removed'`, because it describes the mutation, not the RPC name. This is
+the one API name change from the initial service-only revision.
+
+### Dialog layering workaround
+
+The UI primitives' dialog renders its backdrop in a portal above the panel but,
+in this Chromium build, panel text behind the dialog can be composited through
+the dialog surface (a layer-order artifact, reproducible with a plain opaque
+dialog background). The client hides the direct children of `.px-body` while a
+dialog is open (`data-dialog-open`); the header and the dialog itself remain
+visible/interactive. This has no security meaning: passwords are absent from
+the DOM regardless. It is a rendering workaround, not an access control.
 
 ## Why a hand-maintained Typert spec instead of `@Remote` decorators
 
@@ -140,7 +200,7 @@ the key as a systemd secret. The service logs only `key=env:DSH_PROXY_KEY` or
 the file path; it never logs key material.
 
 **Fail-closed behavior.** If the key is missing/corrupt, the database still
-opens: `list`/`get`/`remove` and password-free creates keep working, while
+opens: `list`/`get`/`delete` and password-free creates keep working, while
 anything that needs plaintext fails with `proxy/secret-unavailable`. This is
 better than making the whole registry unreadable because of one bad file.
 
@@ -193,7 +253,7 @@ passes through unchanged. `details.issues[0].path` names the offending field;
 passwords never appear in a message.
 
 `get` uses `null` rather than `undefined` so the Remote result is JSON-safe.
-`remove` resolves `null` for the same reason. This is a deliberate deviation
+`delete` resolves `null` for the same reason. This is a deliberate deviation
 from the scaffold README's planned `Promise<void>`.
 
 ## Change event
@@ -216,6 +276,7 @@ is in-process; `DomainChanged`-style cross-process push is out of scope.
 | Proxy unreachable / auth rejected | `test` → `{ ok:false, latencyMs, error }`; never throws. |
 | Second process writes | WAL + busy timeout; the first process sees the new rows on its next read. |
 | Newer schema on disk | Open fails with a version message; no destructive migration. |
+| `dsh.client` declared, `./client` missing | Web boot activation fails loudly; run `pnpm run build:client`. |
 
 ## Tests
 
@@ -232,10 +293,15 @@ is in-process; `DomainChanged`-style cross-process push is out of scope.
 - `probe.test.js`: local HTTP CONNECT and SOCKS5 servers (with and without
   RFC 1929 auth), `socks5` vs `socks5h` addressing, rejected credentials,
   unreachable port. The tunnel carries a real HTTP request to a local origin.
-- `remote-contract.test.js`: endpoint set, strict codecs, absence of `resolve`,
-  strict input parsing.
+- `remote-contract.test.js`: endpoint set (`proxy/delete`), strict codecs,
+  absence of `resolve`, strict input parsing.
 - `service.test.js`: Cordis service key, binding, CRUD through the service,
   `proxy/changed` delivery, not-found failures.
+- `client-store.test.js`: load/create/update/delete/test state transitions,
+  failure envelopes, duplicate test-click guard.
+- `client-bundle.test.js`: builds `client.js`, executes the module-loader
+  wrapper in a sandbox, mounts the contribution, and asserts the `Прокси`
+  sidebar row plus `main[key=proxy]` registration.
 
 A live internet proxy test is intentionally absent: the suite must run in a
 sandbox and pass deterministically. The fake servers cover the protocol bytes.
@@ -248,10 +314,13 @@ sandbox and pass deterministically. The fake servers cover the protocol bytes.
   process-wide env-policy tool and does not support SOCKS.
 - **No non-owner Remote access.** Descriptors declare no resources, so a
   non-owner Principal is denied by the default Remote access policy (the call
-  touches `global`). The namespace targets the local owner's UI. Granting
-  other principals would need a resource kind and a policy, which is step 2.
-- **No client module.** The package exposes the shared spec, not a mounted UI.
-  A consumer must mount it; until then `proxy/*` is unreachable from the browser.
+  touches `global`). The shipped panel works for the local owner; a multi-user
+  deployment needs an explicit resource kind and policy first.
+- **The Web panel is the only shipped UI.** Another plugin can mount the same
+  Remote contribution and build its own UI; the panel is not a general proxy
+  dispatcher.
+- **Russian-only UI strings.** The panel matches the current Web locale but does
+  not use `ctx.locale`; translating it needs locale resources.
 - **In-process events only.** A second DSH process sharing the home sees rows
   but not `proxy/changed`.
 - **No SOCKS5 UDP ASSOCIATE**, no proxy chaining, no PAC, no HTTP proxy for
@@ -291,10 +360,11 @@ service-mediated and optional:
 4. **Removal and edits.** Subscribe to `proxy/changed`; on `removed`, clear the
    account's `proxyId` (or mark the account as direct) and surface a warning.
    On `updated`, reconnect only if the current account uses that proxy.
-5. **UI.** The Telegram client bundle should mount the `proxy` contribution
-   from `dsh-proxy/remote-contract` (or vendor the spec) and call `proxy/list`
-   plus `proxy/test` from its account form. Render `hasPassword` as a "saved"
-   indicator; never request or display the password.
+5. **UI.** `dsh-proxy` now ships its own **Прокси** panel, so the Telegram
+   account form can link to it or mount the same `proxy` contribution from
+   `dsh-proxy/remote-contract` and call `proxy/list` plus `proxy/test`.
+   Render `hasPassword` as a "saved" indicator; never request or display the
+   password.
 6. **Health.** `proxy/test` is safe to call from a UI button: it resolves
    `{ ok:false, error }` for an unreachable proxy and never throws. Show
    `latencyMs` and `exitIp` when present.
@@ -311,10 +381,11 @@ Run from `/root/dsh-proxy`:
 
 | Command | Result |
 |---|---|
-| `pnpm install` | dependencies resolved: `@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5`, `zod@4.6.7`, dev `@deepseek-ai/cordis@4.1.0` |
-| `node --check index.js` | pass |
-| `node --check src/*.js test/*.js` | pass |
-| `node --test` | 38 tests, 6 suites, 0 failures |
+| `pnpm install` | dependencies resolved: `@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5`, `zod@4.6.7`, dev `@deepseek-ai/cordis@4.1.0`, `esbuild@0.25.12` |
+| `pnpm run build:client` | `client.js` built with the module-loader wrapper (about 46 KiB) |
+| `node --check index.js`, `node --check client.js` | pass |
+| `node --test` | 42 tests, 8 suites, 0 failures |
+| `pnpm run check` | pass |
 | `dsh plugin --profile web add /root/dsh-proxy` | exit 0; `dsh-proxy@link:../../../dsh-proxy` installed; profile `dsh.profile.bundles` gained `dsh-proxy` |
 | `dsh --profile web --dump-config` | composed tree contains `- id: dsh-proxy / name: dsh-proxy` |
 | `dsh plugin --profile web list` | 2 packages: `dsh-proxy`, `dsh-telegram` |
@@ -324,13 +395,18 @@ Run from `/root/dsh-proxy`:
 | live `proxy/create` | view with `hasPassword: true`, tags, timestamps; no `password` field |
 | live `proxy/update` | renamed view, `updatedAt` advanced |
 | live `proxy/test` (closed port) | `{ ok: true, value: { ok: false, latencyMs: 1, error: "connection refused by 127.0.0.1:9" } }` |
-| live `proxy/remove` | `{ ok: true, value: null }`; list empty again |
+| live `proxy/delete` | `{ ok: true, value: null }`; list empty again |
+| boot graph | `dsh-proxy/client.js` row present; browser mounts the contribution without an activation warning |
+| browser sidebar | **Прокси** row present after Telegram; clicking it opens the panel |
+| browser CRUD | create HTTP/HTTPS/SOCKS5H with and without auth; edit title; clear and reset password; delete |
+| browser test | closed port renders `connection refused by 127.0.0.1:9`; success path covered by `probe.test.js` and client-store tests |
 | live `POST /api/proxy/resolve` | HTTP `404 not found` — the endpoint is not exposed |
 | plaintext scan | no password string in `proxy.sqlite*`, no key prefix and no password in `/var/log/dsh-web.log` |
 | `curl http://127.0.0.1:3080/` | `401` without the launch-token cookie, `200` with it |
 
 The running Web Host applied the bundle from the profile manifest without a
-restart: adding the package updated `dsh.profile.bundles`, and the profile
-loader hot-applied the new layer. `dsh-web` was therefore not restarted during
-this verification.
+restart. Adding `dsh.client` required reloading the Host entry (the plugin was
+toggled off/on through the profile manager) so the client-module scan picked up
+the new row; after that, a page refresh served the bundle and the sidebar row
+appeared. `dsh-web` was therefore not restarted during this verification.
 

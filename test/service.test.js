@@ -62,7 +62,7 @@ describe('proxies service', () => {
     const connection = await service.resolve(created.id)
     assert.equal(connection.password, 'secret')
 
-    assert.equal(await service.remove(created.id), null)
+    assert.equal(await service.delete(created.id), null)
     assert.deepEqual(await service.list(), [])
 
     dispose()
@@ -71,6 +71,6 @@ describe('proxies service', () => {
 
   it('returns a not-found failure with its stable code', async () => {
     await assert.rejects(service.update('missing', { title: 'x' }), (error) => /** @type {{ code?: string }} */ (error).code === 'proxy/not-found')
-    await assert.rejects(service.remove('missing'), (error) => /** @type {{ code?: string }} */ (error).code === 'proxy/not-found')
+    await assert.rejects(service.delete('missing'), (error) => /** @type {{ code?: string }} */ (error).code === 'proxy/not-found')
   })
 })

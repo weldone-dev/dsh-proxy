@@ -1,9 +1,11 @@
 /**
  * dsh-proxy Host entry.
  *
- * A service-only bundle: it owns the `proxies` Cordis Service, the encrypted
- * SQLite registry behind it, and the `proxy` Typert Remote namespace. It adds no
- * sidebar section, no settings card and no Telegram knowledge.
+ * A dual-face bundle. The Host face owns the `proxies` Cordis Service, the
+ * encrypted SQLite registry behind it, and the `proxy` Typert Remote namespace.
+ * The Web face (`client.js`, built from `src/client/`) adds the sidebar
+ * **Прокси** panel and mounts the same Remote contribution. There is no
+ * Telegram knowledge in either face.
  *
  * Load shape:
  * - `ctx.typert.register(TYPERT)` publishes six strict Remote endpoints built

@@ -22,9 +22,9 @@ describe('Remote contract', () => {
   it('exposes exactly the documented endpoints', () => {
     assert.deepEqual([...REMOTE_ENDPOINTS].sort(), [
       'proxy/create',
+      'proxy/delete',
       'proxy/get',
       'proxy/list',
-      'proxy/remove',
       'proxy/test',
       'proxy/update',
     ])

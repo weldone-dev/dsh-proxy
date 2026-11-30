@@ -1,0 +1,444 @@
+/* DSH-themed proxy panel. Colours, radii and type ramps come from the
+ * --dsw-* design tokens; the shared Button/Input/Modal primitives supply the
+ * control chrome. */
+
+.px-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-xs-13);
+}
+
+.px-root *,
+.px-root *::before,
+.px-root *::after {
+  box-sizing: border-box;
+}
+
+.px-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.px-glyph[data-active='true'] {
+  color: var(--dsw-alias-label-primary);
+}
+
+/* ── Header ───────────────────────────────────────────────────────────── */
+
+.px-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 22px 26px 16px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+
+.px-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.px-heading-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-state-business-primary);
+}
+
+.px-heading-text {
+  min-width: 0;
+}
+
+.px-title {
+  margin: 0;
+  font: var(--dsw-font-s-14);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.px-subtitle {
+  max-width: 620px;
+  margin: 3px 0 0;
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsw-font-xxs-12);
+  line-height: 1.55;
+}
+
+.px-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+/* ── Body ─────────────────────────────────────────────────────────────── */
+
+.px-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 26px 40px;
+}
+
+/* The modal primitive renders its backdrop in a portal above the panel. Hide
+ * the panel body while a dialog is open so no panel text can be composited
+ * through the dialog surface (a Chromium layer-order quirk in this shell). */
+.px-body[data-dialog-open='true'] > * {
+  visibility: hidden;
+}
+
+.px-count {
+  margin: 0 auto 10px;
+  width: min(920px, 100%);
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsw-font-xxs-12);
+}
+
+.px-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(920px, 100%);
+  margin: 0 auto;
+}
+
+.px-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 15px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-card-fill);
+}
+
+.px-card:hover {
+  border-color: var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-card-fill-hover);
+}
+
+.px-card-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.px-badge {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-state-business-primary);
+  font: var(--dsw-font-xxxs-11);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.px-badge-socks5,
+.px-badge-socks5h {
+  background: var(--dsw-alias-state-success-tertiary);
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.px-card-title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font: var(--dsw-font-xs-13);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.px-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.px-danger-slot svg {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.px-address {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-family: var(--dsw-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.px-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.px-chip {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-multi-select);
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsw-font-xxs-12);
+}
+
+.px-tag {
+  padding: 2px 7px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 999px;
+  color: var(--dsw-alias-label-secondary);
+  font: var(--dsw-font-xxs-12);
+}
+
+.px-test {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 0 0;
+  font: var(--dsw-font-xxs-12);
+  line-height: 1.45;
+}
+
+.px-test-running {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.px-test-ok {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.px-test-fail {
+  color: var(--dsw-alias-state-error-primary);
+  overflow-wrap: anywhere;
+}
+
+.px-exit-ip {
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* ── Notice / states ──────────────────────────────────────────────────── */
+
+.px-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(920px, calc(100% - 52px));
+  margin: 12px auto 0;
+  padding: 8px 12px;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-state-success-tertiary);
+  color: var(--dsw-alias-state-success-primary);
+  font: var(--dsw-font-xxs-12);
+}
+
+.px-notice-close {
+  margin-left: auto;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.px-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 40px auto 0;
+  color: var(--dsw-alias-label-tertiary);
+  text-align: center;
+}
+
+.px-state-error {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.px-state-error p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.px-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(520px, 100%);
+  margin: 56px auto 0;
+  padding: 30px 24px;
+  border: 1px dashed var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-lg);
+  text-align: center;
+}
+
+.px-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-state-business-primary);
+}
+
+.px-empty h2 {
+  margin: 4px 0 0;
+  font: var(--dsw-font-s-14);
+  font-weight: 600;
+}
+
+.px-empty p {
+  margin: 0 0 6px;
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsw-font-xxs-12);
+  line-height: 1.55;
+}
+
+/* ── Form dialog ──────────────────────────────────────────────────────── */
+
+.px-modal {
+  width: min(560px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+}
+
+.px-modal-content {
+  min-width: 0;
+}
+
+.px-modal-confirm {
+  width: min(460px, calc(100vw - 32px));
+}
+
+.px-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.px-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.px-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.px-field-narrow {
+  max-width: 150px;
+}
+
+.px-field-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--dsw-alias-label-secondary);
+  font: var(--dsw-font-xxs-12);
+}
+
+.px-optional {
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsw-font-xxxs-11);
+}
+
+.px-select {
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-xs-13);
+}
+
+.px-select:focus {
+  border-color: var(--dsw-alias-border-selected);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--dsw-focus-ring-color);
+}
+
+.px-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--dsw-alias-label-secondary);
+  font: var(--dsw-font-xxs-12);
+  cursor: pointer;
+}
+
+.px-check input {
+  accent-color: var(--dsw-alias-state-business-primary);
+}
+
+.px-form-note {
+  margin: 0;
+  padding: 8px 9px;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-multi-select);
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsw-font-xxs-12);
+  line-height: 1.5;
+}
+
+.px-form-error {
+  margin: 0;
+  color: var(--dsw-alias-state-error-primary);
+  font: var(--dsw-font-xxs-12);
+  overflow-wrap: anywhere;
+}
+
+.px-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+/* ── Delete confirmation ──────────────────────────────────────────────── */
+
+.px-danger-button {
+  color: var(--dsw-alias-state-error-primary);
+  border-color: var(--dsw-alias-state-error-primary);
+}
+
+.px-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+.px-confirm-text {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font: var(--dsw-font-xs-13);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
