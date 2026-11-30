@@ -1,0 +1,5 @@
+# dsh-proxy bundle layer. Loaded by the DSH profile that installs this package.
+# A service-only plugin: it owns proxy records and exposes them to other plugins.
+- insert:
+    - id: dsh-proxy
+      name: 'dsh-proxy'
