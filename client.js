@@ -39,7 +39,7 @@ __export(index_exports, {
 module.exports = __toCommonJS(index_exports);
 var import_react4 = __toESM(require("react"), 1);
 
-// node_modules/.pnpm/@deepseek-ai+dsh-typert-protocol@0.2.2-rc.5_@deepseek-ai+cordis@4.1.0/node_modules/@deepseek-ai/dsh-typert-protocol/lib/types/remote-info.js
+// node_modules/.pnpm/@deepseek-ai+dsh-typert-protocol@0.3.0-rc.4_@deepseek-ai+cordis@4.2.1_@deepseek-ai+dsh-_753bc55e35846aeb95840a51ccc6d8e8/node_modules/@deepseek-ai/dsh-typert-protocol/lib/types/remote-info.js
 function createTypertRemoteInfo(spec, zod) {
   return new RemoteInfo(spec, zod);
 }

@@ -42,14 +42,14 @@
     "node": ">=24.9.0"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.1.0"
+    "@deepseek-ai/cordis": "~4.2.1"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/cordis": "~4.2.1",
     "esbuild": "^0.25.12"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-typert-protocol": "0.3.0-rc.4",
     "zod": "4.6.7"
   }
 }
